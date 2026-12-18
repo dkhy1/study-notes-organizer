@@ -1,0 +1,8 @@
+# editor files
+.vscode/
+.idea/
+
+# os files
+.DS_Store
+Thumbs.db
+desktop.ini

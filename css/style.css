@@ -1,1 +1,106 @@
-/* main styles */
+/* reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: #2b3644;
+  background-color: #f5f7fa;
+}
+
+/* header */
+header {
+  padding: 24px;
+  background-color: #3d5066;
+  border-bottom: 4px solid #8fa3b8;
+}
+
+h1 {
+  margin: 0 0 12px;
+  font-size: 2rem;
+  color: #ffffff;
+}
+
+nav a {
+  margin-right: 20px;
+  color: #dde6ef;
+}
+
+nav a:hover {
+  color: #ffffff;
+}
+
+/* main and sections */
+main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+section {
+  margin-bottom: 16px;
+  padding: 16px;
+  border-radius: 6px;
+}
+
+#web {
+  background-color: #e3eaf2;
+}
+
+#databases {
+  background-color: #e6e9ee;
+}
+
+#math {
+  background-color: #dfe7ea;
+}
+
+h2 {
+  margin: 0 0 12px;
+  font-size: 1.4rem;
+  color: #3d5066;
+}
+
+/* note cards */
+.card {
+  margin-bottom: 10px;
+  padding: 10px;
+  background-color: #ffffff;
+  border: 1px solid #c5d0dc;
+  border-radius: 4px;
+}
+
+h3 {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+}
+
+.card p {
+  margin: 0;
+}
+
+/* selected note */
+aside {
+  max-width: 868px;
+  margin: 0 auto 24px;
+  padding: 32px;
+  line-height: 1.6;
+  background-color: #ffffff;
+  border: 1px solid #c5d0dc;
+  border-left: 4px solid #3d5066;
+}
+
+/* footer */
+footer {
+  padding: 16px 24px;
+  font-size: 0.875rem;
+  text-align: center;
+  color: #5b6776;
+  border-top: 1px solid #c5d0dc;
+}

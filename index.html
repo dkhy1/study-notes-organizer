@@ -7,13 +7,67 @@
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
-    <!-- header with subject navigation -->
+    <header>
+      <h1>Органайзер конспектів</h1>
+      <nav>
+        <a href="#web">Веб-розробка</a>
+        <a href="#databases">Бази даних</a>
+        <a href="#math">Вища математика</a>
+      </nav>
+    </header>
 
-    <!-- list of notes, cards by topic and subject -->
+    <main>
+      <section id="web">
+        <h2>Веб-розробка</h2>
+        <article>
+          <h3>Семантичні теги HTML5</h3>
+          <p>Для чого потрібні header, main, section і article.</p>
+        </article>
+        <article>
+          <h3>Основи CSS</h3>
+          <p>Селектори, каскад і блокова модель.</p>
+        </article>
+      </section>
 
-    <!-- selected note view -->
+      <section id="databases">
+        <h2>Бази даних</h2>
+        <article>
+          <h3>Запити SELECT</h3>
+          <p>Вибірка даних, умови WHERE і сортування.</p>
+        </article>
+        <article>
+          <h3>Нормалізація таблиць</h3>
+          <p>Перша, друга і третя нормальні форми.</p>
+        </article>
+      </section>
 
-    <!-- footer -->
+      <section id="math">
+        <h2>Вища математика</h2>
+        <article>
+          <h3>Похідна функції</h3>
+          <p>Означення похідної та правила диференціювання.</p>
+        </article>
+        <article>
+          <h3>Визначений інтеграл</h3>
+          <p>Формула Ньютона-Лейбніца і приклади.</p>
+        </article>
+      </section>
+    </main>
+
+    <aside>
+      <h2>Обраний конспект</h2>
+      <h3>Семантичні теги HTML5</h3>
+      <p>Предмет: Веб-розробка</p>
+      <p>
+        Семантичні теги показують роль кожної частини сторінки. У header
+        розміщують назву і навігацію, у main основний вміст, а у footer
+        інформацію про автора.
+      </p>
+    </aside>
+
+    <footer>
+      <p>Автор: Дар'я Хижняк. Навчальний проєкт, КПІ, 2026</p>
+    </footer>
 
     <script src="js/app.js"></script>
   </body>

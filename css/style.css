@@ -14,21 +14,34 @@ body {
   background-color: #f5f7fa;
 }
 
+img {
+  max-width: 100%;
+  height: auto;
+}
+
 /* header */
 header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   padding: 24px;
   background-color: #3d5066;
   border-bottom: 4px solid #8fa3b8;
 }
 
 h1 {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: 2rem;
   color: #ffffff;
 }
 
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 nav a {
-  margin-right: 20px;
   color: #dde6ef;
 }
 
@@ -36,12 +49,16 @@ nav a:hover {
   color: #ffffff;
 }
 
-/* main and sections */
-main {
-  max-width: 900px;
+/* page layout */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
   margin: 0 auto;
-  padding: 24px 16px;
+  padding: 16px;
 }
+
+/* sections */
 
 section {
   margin-bottom: 16px;
@@ -68,8 +85,13 @@ h2 {
 }
 
 /* note cards */
+.cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
 .card {
-  margin-bottom: 10px;
   padding: 10px;
   background-color: #ffffff;
   border: 1px solid #c5d0dc;
@@ -87,9 +109,8 @@ h3 {
 
 /* selected note */
 aside {
-  max-width: 868px;
-  margin: 0 auto 24px;
-  padding: 32px;
+  align-self: start;
+  padding: 24px;
   line-height: 1.6;
   background-color: #ffffff;
   border: 1px solid #c5d0dc;
@@ -103,4 +124,43 @@ footer {
   text-align: center;
   color: #5b6776;
   border-top: 1px solid #c5d0dc;
+}
+
+/* tablet */
+@media (min-width: 600px) {
+  nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  .layout {
+    padding: 24px;
+  }
+
+  .cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* desktop */
+@media (min-width: 1024px) {
+  header {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    padding: 24px 32px;
+  }
+
+  .layout {
+    grid-template-columns: 1fr 300px;
+    gap: 24px;
+    max-width: 1280px;
+    padding: 32px;
+  }
+
+  .cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }

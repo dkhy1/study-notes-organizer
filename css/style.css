@@ -91,6 +91,12 @@ nav a:hover {
   padding: 16px;
 }
 
+/* number of notes */
+#notes-count {
+  margin: 0 0 16px;
+  font-weight: 600;
+}
+
 /* sections */
 section {
   margin-bottom: 24px;
@@ -129,6 +135,20 @@ h3 {
 
 .card p {
   margin: 0;
+}
+
+/* note with an exam soon */
+.exam-soon {
+  border-left-width: 6px;
+}
+
+.exam-soon::after {
+  content: "Скоро іспит";
+  display: block;
+  margin-top: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--accent);
 }
 
 /* selected note */

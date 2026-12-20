@@ -1,5 +1,9 @@
 console.log("script.js підключено");
 
+// removes the static card from the html
+const placeholder = document.querySelector(".card");
+placeholder.remove();
+
 const subjects = [
   "Веб-розробка",
   "Бази даних",
@@ -10,71 +14,74 @@ const subjects = [
 
 const notes = [
   {
-    title: "Семантичні теги HTML5",
+    topic: "Семантичні теги HTML5",
     subject: "Веб-розробка",
     pages: 6,
     examSoon: false,
   },
-  { title: "Основи CSS", subject: "Веб-розробка", pages: 9, examSoon: false },
+  { topic: "Основи CSS", subject: "Веб-розробка", pages: 9, examSoon: false },
   {
-    title: "Адаптивна верстка",
+    topic: "Адаптивна верстка",
     subject: "Веб-розробка",
     pages: 8,
     examSoon: false,
   },
-  { title: "Запити SELECT", subject: "Бази даних", pages: 12, examSoon: true },
+  { topic: "Запити SELECT", subject: "Бази даних", pages: 12, examSoon: true },
   {
-    title: "Нормалізація таблиць",
+    topic: "Нормалізація таблиць",
     subject: "Бази даних",
     pages: 10,
     examSoon: true,
   },
   {
-    title: "Зв'язки між таблицями",
+    topic: "Зв'язки між таблицями",
     subject: "Бази даних",
     pages: 7,
     examSoon: true,
   },
   {
-    title: "Похідна функції",
+    topic: "Похідна функції",
     subject: "Вища математика",
     pages: 14,
     examSoon: true,
   },
   {
-    title: "Визначений інтеграл",
+    topic: "Визначений інтеграл",
     subject: "Вища математика",
     pages: 16,
     examSoon: true,
   },
   {
-    title: "Границя функції",
+    topic: "Границя функції",
     subject: "Вища математика",
     pages: 11,
     examSoon: true,
   },
-  { title: "Закони Ньютона", subject: "Фізика", pages: 10, examSoon: false },
-  { title: "Електричний струм", subject: "Фізика", pages: 13, examSoon: false },
-  { title: "Механічні хвилі", subject: "Фізика", pages: 8, examSoon: false },
+  { topic: "Закони Ньютона", subject: "Фізика", pages: 10, examSoon: false },
+  { topic: "Електричний струм", subject: "Фізика", pages: 13, examSoon: false },
+  { topic: "Механічні хвилі", subject: "Фізика", pages: 8, examSoon: false },
   {
-    title: "Present Perfect",
+    topic: "Present Perfect",
     subject: "Англійська мова",
     pages: 4,
     examSoon: false,
   },
   {
-    title: "Умовні речення",
+    topic: "Умовні речення",
     subject: "Англійська мова",
     pages: 5,
     examSoon: false,
   },
   {
-    title: "IT-лексика",
+    topic: "IT-лексика",
     subject: "Англійська мова",
     pages: 3,
     examSoon: false,
   },
 ];
+
+const listContainer = document.querySelector("#notes-list");
+const notesCount = document.querySelector("#notes-count");
 
 const daysLeft = 7;
 
@@ -134,3 +141,38 @@ function printSummary() {
 }
 
 printSummary();
+
+// creates a card for every note and adds it to the section of its subject
+function renderNotes(notes) {
+  const subjectLists = listContainer.querySelectorAll(".cards");
+  subjectLists.forEach((list) => {
+    list.innerHTML = "";
+  });
+
+  notes.forEach((note) => {
+    const card = document.createElement("article");
+    card.classList.add("card");
+    card.dataset.subject = note.subject;
+
+    const topic = document.createElement("h3");
+    topic.textContent = note.topic;
+
+    const subject = document.createElement("p");
+    subject.textContent = note.subject;
+
+    card.append(topic, subject);
+
+    if (note.examSoon) {
+      card.classList.add("exam-soon");
+    }
+
+    const subjectList = listContainer.querySelector(
+      `.cards[data-subject="${note.subject}"]`,
+    );
+    subjectList.append(card);
+  });
+
+  notesCount.textContent = `Усього конспектів: ${notes.length}`;
+}
+
+renderNotes(notes);

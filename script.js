@@ -82,6 +82,10 @@ const notes = [
 
 const listContainer = document.querySelector("#notes-list");
 const notesCount = document.querySelector("#notes-count");
+const form = document.querySelector("#note-form");
+const subjectSelect = document.querySelector("#note-subject");
+const topicInput = document.querySelector("#note-topic");
+const pagesInput = document.querySelector("#note-pages");
 
 const daysLeft = 7;
 
@@ -149,10 +153,11 @@ function renderNotes(notes) {
     list.innerHTML = "";
   });
 
-  notes.forEach((note) => {
+  notes.forEach((note, index) => {
     const card = document.createElement("article");
     card.classList.add("card");
     card.dataset.subject = note.subject;
+    card.dataset.index = index;
 
     const topic = document.createElement("h3");
     topic.textContent = note.topic;
@@ -160,7 +165,14 @@ function renderNotes(notes) {
     const subject = document.createElement("p");
     subject.textContent = note.subject;
 
-    card.append(topic, subject);
+    const examCheckbox = document.createElement("input");
+    examCheckbox.type = "checkbox";
+    examCheckbox.checked = note.examSoon;
+
+    const examLabel = document.createElement("label");
+    examLabel.append(examCheckbox, "Скоро іспит");
+
+    card.append(topic, subject, examLabel);
 
     if (note.examSoon) {
       card.classList.add("exam-soon");
@@ -176,3 +188,39 @@ function renderNotes(notes) {
 }
 
 renderNotes(notes);
+
+// adds a new note from the form without reloading the page
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const newNote = {
+    topic: topicInput.value.trim(),
+    subject: subjectSelect.value,
+    pages: Number(pagesInput.value),
+    examSoon: false,
+  };
+
+  notes.push(newNote);
+  renderNotes(notes);
+  form.reset();
+});
+
+// checks the topic length while typing, spaces at the ends do not count
+topicInput.addEventListener("input", () => {
+  const topic = topicInput.value;
+
+  if (topic !== "" && topic.trim().length < 3) {
+    topicInput.setCustomValidity("Тема має містити щонайменше 3 символи");
+  } else {
+    topicInput.setCustomValidity("");
+  }
+});
+
+// turns the exam mark on and off, one handler for all cards
+listContainer.addEventListener("change", (event) => {
+  const card = event.target.closest(".card");
+  const note = notes[card.dataset.index];
+
+  note.examSoon = event.target.checked;
+  card.classList.toggle("exam-soon", note.examSoon);
+});

@@ -28,7 +28,7 @@
 
 body {
   margin: 0;
-  font-family: "Segoe UI", Arial, sans-serif;
+  font-family: "Google Sans", "Segoe UI", Arial, sans-serif;
   font-size: 1rem;
   line-height: 1.5;
   color: #2b3644;
@@ -38,7 +38,6 @@ body {
 h1,
 h2,
 h3 {
-  font-family: Georgia, "Times New Roman", serif;
   line-height: 1.25;
 }
 

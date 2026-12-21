@@ -26,6 +26,11 @@
   --accent: #9c3354;
 }
 
+/* notes from the api */
+.subject-loaded {
+  --accent: #4b5a6a;
+}
+
 body {
   margin: 0;
   font-family: "Google Sans", "Segoe UI", Arial, sans-serif;
@@ -132,6 +137,11 @@ button:hover {
   background-color: #232d38;
 }
 
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 /* number of notes */
 #notes-count {
   margin: 0 0 16px;
@@ -179,6 +189,10 @@ h3 {
   margin: 0;
 }
 
+.card p + p {
+  margin-top: 8px;
+}
+
 .card label {
   display: inline-flex;
   align-items: center;
@@ -201,6 +215,21 @@ h3 {
 .exam-soon label {
   font-weight: 600;
   color: var(--accent);
+}
+
+/* loading and error messages */
+#refresh-button {
+  margin-bottom: 16px;
+}
+
+#loading-text,
+#error-text {
+  margin: 0 0 16px;
+}
+
+#error-text {
+  font-weight: 600;
+  color: #a12626;
 }
 
 /* selected note */

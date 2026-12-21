@@ -1,3 +1,5 @@
+const API_URL = "https://jsonplaceholder.typicode.com/posts?userId=2";
+
 console.log("script.js підключено");
 
 // removes the static card from the html
@@ -12,7 +14,7 @@ const subjects = [
   "Англійська мова",
 ];
 
-const notes = [
+let notes = [
   {
     topic: "Семантичні теги HTML5",
     subject: "Веб-розробка",
@@ -86,6 +88,9 @@ const form = document.querySelector("#note-form");
 const subjectSelect = document.querySelector("#note-subject");
 const topicInput = document.querySelector("#note-topic");
 const pagesInput = document.querySelector("#note-pages");
+const refreshButton = document.querySelector("#refresh-button");
+const loadingText = document.querySelector("#loading-text");
+const errorText = document.querySelector("#error-text");
 
 const daysLeft = 7;
 
@@ -172,7 +177,16 @@ function renderNotes(notes) {
     const examLabel = document.createElement("label");
     examLabel.append(examCheckbox, "Скоро іспит");
 
-    card.append(topic, subject, examLabel);
+    card.append(topic, subject);
+
+    // only loaded notes have text
+    if (note.text) {
+      const text = document.createElement("p");
+      text.textContent = note.text;
+      card.append(text);
+    }
+
+    card.append(examLabel);
 
     if (note.examSoon) {
       card.classList.add("exam-soon");
@@ -224,3 +238,58 @@ listContainer.addEventListener("change", (event) => {
   note.examSoon = event.target.checked;
   card.classList.toggle("exam-soon", note.examSoon);
 });
+
+// shows or hides the loading text and blocks the button
+function showLoading(isLoading) {
+  loadingText.hidden = !isLoading;
+  refreshButton.disabled = isLoading;
+}
+
+// shows the error message, an empty text hides it
+function showError(message) {
+  errorText.textContent = message;
+  errorText.hidden = message === "";
+}
+
+// loads notes from the jsonplaceholder api, https://jsonplaceholder.typicode.com
+async function loadNotes() {
+  showLoading(true);
+  showError("");
+
+  try {
+    const response = await fetch(API_URL);
+
+    if (!response.ok) {
+      throw new Error(`Сервер відповів кодом ${response.status}`);
+    }
+
+    const data = await response.json();
+    console.log(data);
+
+    // makes the same objects as in the notes array, the api has no pages
+    const loadedNotes = data.map((post) => ({
+      topic: post.title,
+      subject: "Завантажені конспекти",
+      pages: 0,
+      examSoon: false,
+      text: post.body,
+    }));
+
+    // old loaded notes are replaced so they do not repeat
+    const ownNotes = notes.filter(
+      (note) => note.subject !== "Завантажені конспекти",
+    );
+    notes = [...ownNotes, ...loadedNotes];
+    renderNotes(notes);
+  } catch (error) {
+    showError("Конспекти тимчасово недоступні");
+    console.error(error);
+  } finally {
+    showLoading(false);
+  }
+}
+
+// loads notes again without reloading the page
+refreshButton.addEventListener("click", loadNotes);
+
+loadNotes();

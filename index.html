@@ -22,6 +22,7 @@
         <a class="subject-math" href="#math">Вища математика</a>
         <a class="subject-physics" href="#physics">Фізика</a>
         <a class="subject-english" href="#english">Англійська мова</a>
+        <a class="subject-loaded" href="#loaded">Завантажені</a>
       </nav>
     </header>
 
@@ -95,6 +96,14 @@
           <section class="subject-english" id="english">
             <h2>Англійська мова</h2>
             <div class="cards" data-subject="Англійська мова"></div>
+          </section>
+
+          <section class="subject-loaded" id="loaded">
+            <h2>Завантажені конспекти</h2>
+            <button type="button" id="refresh-button">Оновити</button>
+            <p id="loading-text" role="status" hidden>Завантаження...</p>
+            <p id="error-text" role="alert" hidden></p>
+            <div class="cards" data-subject="Завантажені конспекти"></div>
           </section>
         </div>
       </main>

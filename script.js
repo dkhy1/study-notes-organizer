@@ -1,10 +1,238 @@
+// vue was chosen because it needs one script and its templates look like normal html
+
 const API_URL = "https://jsonplaceholder.typicode.com/posts?userId=2";
 
 console.log("script.js підключено");
 
-// removes the static card from the html
-const placeholder = document.querySelector(".card");
-placeholder.remove();
+// card of one note, gets data from props and tells the parent about clicks
+const NoteSummary = {
+  props: ["id", "subject", "topic", "pages", "text", "examSoon", "learned"],
+  emits: ["toggleLearned", "toggleExam"],
+  template: `
+    <article class="card" :class="{ 'exam-soon': examSoon, learned: learned }" :data-subject="subject">
+      <h3>{{ topic }}</h3>
+      <p>{{ subject }}</p>
+      <p v-if="pages > 0">Сторінок: {{ pages }}</p>
+      <p v-if="text">{{ text }}</p>
+      <label>
+        <input type="checkbox" :checked="examSoon" @change="$emit('toggleExam', id)" />
+        Скоро іспит
+      </label>
+      <button type="button" @click="$emit('toggleLearned', id)">
+        {{ learned ? "✓ Вивчено" : "Позначити вивченим" }}
+      </button>
+    </article>
+  `,
+};
+
+// renderNotes from practical 7 was removed, the NoteSummary component draws the cards now
+const app = Vue.createApp({
+  components: { NoteSummary },
+
+  data() {
+    return {
+      isLoading: false,
+      errorText: "",
+      sections: [
+        { id: "web", name: "Веб-розробка" },
+        { id: "databases", name: "Бази даних" },
+        { id: "math", name: "Вища математика" },
+        { id: "physics", name: "Фізика" },
+        { id: "english", name: "Англійська мова" },
+        { id: "loaded", name: "Завантажені конспекти" },
+      ],
+      notes: [
+        {
+          id: 1,
+          topic: "Семантичні теги HTML5",
+          subject: "Веб-розробка",
+          pages: 6,
+          examSoon: false,
+          learned: false,
+        },
+        {
+          id: 2,
+          topic: "Основи CSS",
+          subject: "Веб-розробка",
+          pages: 9,
+          examSoon: false,
+          learned: false,
+        },
+        {
+          id: 3,
+          topic: "Адаптивна верстка",
+          subject: "Веб-розробка",
+          pages: 8,
+          examSoon: false,
+          learned: false,
+        },
+        {
+          id: 4,
+          topic: "Запити SELECT",
+          subject: "Бази даних",
+          pages: 12,
+          examSoon: true,
+          learned: false,
+        },
+        {
+          id: 5,
+          topic: "Нормалізація таблиць",
+          subject: "Бази даних",
+          pages: 10,
+          examSoon: true,
+          learned: false,
+        },
+        {
+          id: 6,
+          topic: "Зв'язки між таблицями",
+          subject: "Бази даних",
+          pages: 7,
+          examSoon: true,
+          learned: false,
+        },
+        {
+          id: 7,
+          topic: "Похідна функції",
+          subject: "Вища математика",
+          pages: 14,
+          examSoon: true,
+          learned: false,
+        },
+        {
+          id: 8,
+          topic: "Визначений інтеграл",
+          subject: "Вища математика",
+          pages: 16,
+          examSoon: true,
+          learned: false,
+        },
+        {
+          id: 9,
+          topic: "Границя функції",
+          subject: "Вища математика",
+          pages: 11,
+          examSoon: true,
+          learned: false,
+        },
+        {
+          id: 10,
+          topic: "Закони Ньютона",
+          subject: "Фізика",
+          pages: 10,
+          examSoon: false,
+          learned: false,
+        },
+        {
+          id: 11,
+          topic: "Електричний струм",
+          subject: "Фізика",
+          pages: 13,
+          examSoon: false,
+          learned: false,
+        },
+        {
+          id: 12,
+          topic: "Механічні хвилі",
+          subject: "Фізика",
+          pages: 8,
+          examSoon: false,
+          learned: false,
+        },
+        {
+          id: 13,
+          topic: "Present Perfect",
+          subject: "Англійська мова",
+          pages: 4,
+          examSoon: false,
+          learned: false,
+        },
+        {
+          id: 14,
+          topic: "Умовні речення",
+          subject: "Англійська мова",
+          pages: 5,
+          examSoon: false,
+          learned: false,
+        },
+        {
+          id: 15,
+          topic: "IT-лексика",
+          subject: "Англійська мова",
+          pages: 3,
+          examSoon: false,
+          learned: false,
+        },
+      ],
+    };
+  },
+
+  methods: {
+    notesBySubject(subject) {
+      return this.notes.filter((note) => note.subject === subject);
+    },
+
+    // turns the learned mark on and off, vue updates the page itself
+    toggleLearned(id) {
+      const note = this.notes.find((note) => note.id === id);
+      note.learned = !note.learned;
+    },
+
+    // turns the exam mark on and off
+    toggleExam(id) {
+      const note = this.notes.find((note) => note.id === id);
+      note.examSoon = !note.examSoon;
+    },
+
+    // loads notes from the jsonplaceholder api, https://jsonplaceholder.typicode.com
+    async loadNotes() {
+      this.isLoading = true;
+      this.errorText = "";
+
+      try {
+        const response = await fetch(API_URL);
+
+        if (!response.ok) {
+          throw new Error(`Сервер відповів кодом ${response.status}`);
+        }
+
+        const data = await response.json();
+        console.log(data);
+
+        // makes the same objects as in the notes array, the api has no pages
+        const loadedNotes = data.map((post) => ({
+          id: `api-${post.id}`,
+          topic: post.title,
+          subject: "Завантажені конспекти",
+          pages: 0,
+          examSoon: false,
+          learned: false,
+          text: post.body,
+        }));
+
+        // old loaded notes are replaced so they do not repeat
+        const ownNotes = this.notes.filter(
+          (note) => note.subject !== "Завантажені конспекти",
+        );
+        this.notes = [...ownNotes, ...loadedNotes];
+      } catch (error) {
+        this.errorText = "Конспекти тимчасово недоступні";
+        console.error(error);
+      } finally {
+        this.isLoading = false;
+      }
+    },
+  },
+
+  // runs once when the app appears on the page
+  mounted() {
+    this.loadNotes();
+  },
+}).mount("#app");
+
+const form = document.querySelector("#note-form");
+const subjectSelect = document.querySelector("#note-subject");
+const topicInput = document.querySelector("#note-topic");
+const pagesInput = document.querySelector("#note-pages");
 
 const subjects = [
   "Веб-розробка",
@@ -14,91 +242,13 @@ const subjects = [
   "Англійська мова",
 ];
 
-let notes = [
-  {
-    topic: "Семантичні теги HTML5",
-    subject: "Веб-розробка",
-    pages: 6,
-    examSoon: false,
-  },
-  { topic: "Основи CSS", subject: "Веб-розробка", pages: 9, examSoon: false },
-  {
-    topic: "Адаптивна верстка",
-    subject: "Веб-розробка",
-    pages: 8,
-    examSoon: false,
-  },
-  { topic: "Запити SELECT", subject: "Бази даних", pages: 12, examSoon: true },
-  {
-    topic: "Нормалізація таблиць",
-    subject: "Бази даних",
-    pages: 10,
-    examSoon: true,
-  },
-  {
-    topic: "Зв'язки між таблицями",
-    subject: "Бази даних",
-    pages: 7,
-    examSoon: true,
-  },
-  {
-    topic: "Похідна функції",
-    subject: "Вища математика",
-    pages: 14,
-    examSoon: true,
-  },
-  {
-    topic: "Визначений інтеграл",
-    subject: "Вища математика",
-    pages: 16,
-    examSoon: true,
-  },
-  {
-    topic: "Границя функції",
-    subject: "Вища математика",
-    pages: 11,
-    examSoon: true,
-  },
-  { topic: "Закони Ньютона", subject: "Фізика", pages: 10, examSoon: false },
-  { topic: "Електричний струм", subject: "Фізика", pages: 13, examSoon: false },
-  { topic: "Механічні хвилі", subject: "Фізика", pages: 8, examSoon: false },
-  {
-    topic: "Present Perfect",
-    subject: "Англійська мова",
-    pages: 4,
-    examSoon: false,
-  },
-  {
-    topic: "Умовні речення",
-    subject: "Англійська мова",
-    pages: 5,
-    examSoon: false,
-  },
-  {
-    topic: "IT-лексика",
-    subject: "Англійська мова",
-    pages: 3,
-    examSoon: false,
-  },
-];
-
-const listContainer = document.querySelector("#notes-list");
-const notesCount = document.querySelector("#notes-count");
-const form = document.querySelector("#note-form");
-const subjectSelect = document.querySelector("#note-subject");
-const topicInput = document.querySelector("#note-topic");
-const pagesInput = document.querySelector("#note-pages");
-const refreshButton = document.querySelector("#refresh-button");
-const loadingText = document.querySelector("#loading-text");
-const errorText = document.querySelector("#error-text");
-
 const daysLeft = 7;
 
 // counts notes of one subject
 function countNotes(subject) {
   let count = 0;
-  for (let i = 0; i < notes.length; i++) {
-    if (notes[i].subject === subject) {
+  for (let i = 0; i < app.notes.length; i++) {
+    if (app.notes[i].subject === subject) {
       count++;
     }
   }
@@ -108,7 +258,7 @@ function countNotes(subject) {
 // sums pages of one subject
 function countPages(subject) {
   let sum = 0;
-  for (const note of notes) {
+  for (const note of app.notes) {
     if (note.subject === subject) {
       sum += note.pages;
     }
@@ -118,7 +268,7 @@ function countPages(subject) {
 
 // checks if the subject has an exam soon
 function hasExamSoon(subject) {
-  for (const note of notes) {
+  for (const note of app.notes) {
     if (note.subject === subject && note.examSoon === true) {
       return true;
     }
@@ -131,7 +281,7 @@ const pagesPerDay = (pages, daysLeft) => Math.ceil(pages / daysLeft);
 
 // prints info about every subject
 function printSummary() {
-  console.log(`Усього конспектів: ${notes.length}`);
+  console.log(`Усього конспектів: ${app.notes.length}`);
 
   for (const subject of subjects) {
     const pages = countPages(subject);
@@ -151,71 +301,20 @@ function printSummary() {
 
 printSummary();
 
-// creates a card for every note and adds it to the section of its subject
-function renderNotes(notes) {
-  const subjectLists = listContainer.querySelectorAll(".cards");
-  subjectLists.forEach((list) => {
-    list.innerHTML = "";
-  });
-
-  notes.forEach((note, index) => {
-    const card = document.createElement("article");
-    card.classList.add("card");
-    card.dataset.subject = note.subject;
-    card.dataset.index = index;
-
-    const topic = document.createElement("h3");
-    topic.textContent = note.topic;
-
-    const subject = document.createElement("p");
-    subject.textContent = note.subject;
-
-    const examCheckbox = document.createElement("input");
-    examCheckbox.type = "checkbox";
-    examCheckbox.checked = note.examSoon;
-
-    const examLabel = document.createElement("label");
-    examLabel.append(examCheckbox, "Скоро іспит");
-
-    card.append(topic, subject);
-
-    // only loaded notes have text
-    if (note.text) {
-      const text = document.createElement("p");
-      text.textContent = note.text;
-      card.append(text);
-    }
-
-    card.append(examLabel);
-
-    if (note.examSoon) {
-      card.classList.add("exam-soon");
-    }
-
-    const subjectList = listContainer.querySelector(
-      `.cards[data-subject="${note.subject}"]`,
-    );
-    subjectList.append(card);
-  });
-
-  notesCount.textContent = `Усього конспектів: ${notes.length}`;
-}
-
-renderNotes(notes);
-
 // adds a new note from the form without reloading the page
 form.addEventListener("submit", (event) => {
   event.preventDefault();
 
   const newNote = {
+    id: Date.now(),
     topic: topicInput.value.trim(),
     subject: subjectSelect.value,
     pages: Number(pagesInput.value),
     examSoon: false,
+    learned: false,
   };
 
-  notes.push(newNote);
-  renderNotes(notes);
+  app.notes.push(newNote);
   form.reset();
 });
 
@@ -229,67 +328,3 @@ topicInput.addEventListener("input", () => {
     topicInput.setCustomValidity("");
   }
 });
-
-// turns the exam mark on and off, one handler for all cards
-listContainer.addEventListener("change", (event) => {
-  const card = event.target.closest(".card");
-  const note = notes[card.dataset.index];
-
-  note.examSoon = event.target.checked;
-  card.classList.toggle("exam-soon", note.examSoon);
-});
-
-// shows or hides the loading text and blocks the button
-function showLoading(isLoading) {
-  loadingText.hidden = !isLoading;
-  refreshButton.disabled = isLoading;
-}
-
-// shows the error message, an empty text hides it
-function showError(message) {
-  errorText.textContent = message;
-  errorText.hidden = message === "";
-}
-
-// loads notes from the jsonplaceholder api, https://jsonplaceholder.typicode.com
-async function loadNotes() {
-  showLoading(true);
-  showError("");
-
-  try {
-    const response = await fetch(API_URL);
-
-    if (!response.ok) {
-      throw new Error(`Сервер відповів кодом ${response.status}`);
-    }
-
-    const data = await response.json();
-    console.log(data);
-
-    // makes the same objects as in the notes array, the api has no pages
-    const loadedNotes = data.map((post) => ({
-      topic: post.title,
-      subject: "Завантажені конспекти",
-      pages: 0,
-      examSoon: false,
-      text: post.body,
-    }));
-
-    // old loaded notes are replaced so they do not repeat
-    const ownNotes = notes.filter(
-      (note) => note.subject !== "Завантажені конспекти",
-    );
-    notes = [...ownNotes, ...loadedNotes];
-    renderNotes(notes);
-  } catch (error) {
-    showError("Конспекти тимчасово недоступні");
-    console.error(error);
-  } finally {
-    showLoading(false);
-  }
-}
-
-// loads notes again without reloading the page
-refreshButton.addEventListener("click", loadNotes);
-
-loadNotes();

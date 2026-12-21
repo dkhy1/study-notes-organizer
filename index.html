@@ -11,6 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;600;700&display=swap"
     />
     <link rel="stylesheet" href="css/style.css" />
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js" defer></script>
     <script src="script.js" defer></script>
   </head>
   <body>
@@ -66,45 +67,49 @@
           </form>
         </section>
 
-        <p id="notes-count">Усього конспектів: 0</p>
-        <div id="notes-list">
-          <section class="subject-web" id="web">
-            <h2>Веб-розробка</h2>
-            <div class="cards" data-subject="Веб-розробка">
-              <article class="card">
-                <h3>Семантичні теги HTML5</h3>
-                <p>Для чого потрібні header, main, section і article.</p>
-              </article>
-            </div>
-          </section>
-
-          <section class="subject-databases" id="databases">
-            <h2>Бази даних</h2>
-            <div class="cards" data-subject="Бази даних"></div>
-          </section>
-
-          <section class="subject-math" id="math">
-            <h2>Вища математика</h2>
-            <div class="cards" data-subject="Вища математика"></div>
-          </section>
-
-          <section class="subject-physics" id="physics">
-            <h2>Фізика</h2>
-            <div class="cards" data-subject="Фізика"></div>
-          </section>
-
-          <section class="subject-english" id="english">
-            <h2>Англійська мова</h2>
-            <div class="cards" data-subject="Англійська мова"></div>
-          </section>
-
-          <section class="subject-loaded" id="loaded">
-            <h2>Завантажені конспекти</h2>
-            <button type="button" id="refresh-button">Оновити</button>
-            <p id="loading-text" role="status" hidden>Завантаження...</p>
-            <p id="error-text" role="alert" hidden></p>
-            <div class="cards" data-subject="Завантажені конспекти"></div>
-          </section>
+        <div id="app" v-cloak>
+          <p id="notes-count">Усього конспектів: {{ notes.length }}</p>
+          <div id="notes-list">
+            <section
+              v-for="section in sections"
+              :key="section.id"
+              :id="section.id"
+              :class="'subject-' + section.id"
+            >
+              <h2>{{ section.name }}</h2>
+              <template v-if="section.id === 'loaded'">
+                <button
+                  type="button"
+                  id="refresh-button"
+                  :disabled="isLoading"
+                  @click="loadNotes"
+                >
+                  Оновити
+                </button>
+                <p v-if="isLoading" id="loading-text" role="status">
+                  Завантаження...
+                </p>
+                <p v-if="errorText" id="error-text" role="alert">
+                  {{ errorText }}
+                </p>
+              </template>
+              <div class="cards">
+                <note-summary
+                  v-for="note in notesBySubject(section.name)"
+                  :key="note.id"
+                  :id="note.id"
+                  :subject="note.subject"
+                  :topic="note.topic"
+                  :pages="note.pages"
+                  :text="note.text"
+                  :exam-soon="note.examSoon"
+                  :learned="note.learned"
+                  @toggle-learned="toggleLearned"
+                  @toggle-exam="toggleExam"
+                ></note-summary>
+              </div>
+            </section>
+          </div>
         </div>
       </main>
 

@@ -5,6 +5,11 @@
   box-sizing: border-box;
 }
 
+/* hides the raw template until vue starts */
+[v-cloak] {
+  display: none;
+}
+
 /* subject colors, one for each subject */
 .subject-web {
   --accent: #1f5f99;
@@ -215,6 +220,32 @@ h3 {
 .exam-soon label {
   font-weight: 600;
   color: var(--accent);
+}
+
+.card button {
+  display: block;
+  height: auto;
+  margin-top: 8px;
+  padding: 6px 12px;
+  font-size: 0.875rem;
+  color: var(--accent);
+  background-color: #ffffff;
+  border: 1px solid var(--accent);
+}
+
+.card button:hover {
+  color: #ffffff;
+  background-color: var(--accent);
+}
+
+/* learned note */
+.learned {
+  background-color: #f3f5f7;
+}
+
+.learned button {
+  color: #ffffff;
+  background-color: var(--accent);
 }
 
 /* loading and error messages */

@@ -116,6 +116,22 @@
                   {{ errorText }}
                 </p>
               </template>
+              <div v-else class="progress">
+                <p>{{ subjectProgress(section.name).text }}</p>
+                <div
+                  class="progress-bar"
+                  role="progressbar"
+                  :aria-label="'Вивчено тем: ' + section.name"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  :aria-valuenow="subjectProgress(section.name).percent"
+                >
+                  <div
+                    class="progress-fill"
+                    :style="{ width: subjectProgress(section.name).percent + '%' }"
+                  ></div>
+                </div>
+              </div>
               <div class="cards">
                 <note-summary
                   v-for="note in notesBySubject(section.name)"

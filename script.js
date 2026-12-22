@@ -328,6 +328,20 @@ const app = Vue.createApp({
       return this.notes.filter((note) => note.subject === subject);
     },
 
+    // counts learned notes of the subject, the width of the bar depends on it
+    subjectProgress(subject) {
+      const subjectNotes = this.notesBySubject(subject);
+      const total = subjectNotes.length;
+      const learned = subjectNotes.filter((note) => note.learned).length;
+
+      // a subject without notes has 0 percent, because 0 / 0 gives NaN
+      const percent = total === 0 ? 0 : Math.round((learned / total) * 100);
+
+      const text = `Вивчено тем: ${learned} з ${total} (${percent}%)`;
+
+      return { percent, text };
+    },
+
     // reads notes from indexeddb and shows them, also updates the copy
     async showNotes() {
       this.notes = await getAllItems();

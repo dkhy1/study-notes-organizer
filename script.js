@@ -268,7 +268,7 @@ const NoteSummary = {
   emits: ["toggleLearned", "toggleExam", "editNote", "deleteNote"],
   template: `
     <article class="card" :class="{ 'exam-soon': examSoon, learned: learned }" :data-subject="subject">
-      <h3>{{ title }}</h3>
+      <h3><a :href="'#/notes/' + id" data-link>{{ title }}</a></h3>
       <p>{{ subject }}</p>
       <p v-if="text" class="note-text">{{ text }}</p>
       <p v-if="pages > 0">Сторінок: {{ pages }}</p>
@@ -297,7 +297,10 @@ const app = Vue.createApp({
       isLoading: false,
       errorText: "",
       storageError: "",
-      selectedSubject: "",
+      // page is empty until the notes are read from the store
+      page: "",
+      noteId: null,
+      subjectId: "",
       sections: [
         { id: "web", name: "Веб-розробка" },
         { id: "databases", name: "Бази даних" },
@@ -311,13 +314,22 @@ const app = Vue.createApp({
   },
 
   computed: {
-    // sections for the chosen subject, or all of them
+    // one section on the subject page, all of them on the main page
     visibleSections() {
-      if (this.selectedSubject === "") {
+      if (this.subjectId === "") {
         return this.sections;
       }
-      return this.sections.filter(
-        (section) => section.name === this.selectedSubject,
+      return this.sections.filter((section) => section.id === this.subjectId);
+    },
+
+    // note for the page with details
+    currentNote() {
+      return this.notes.find((note) => note.id === this.noteId);
+    },
+
+    currentSection() {
+      return this.sections.find(
+        (section) => section.name === this.currentNote.subject,
       );
     },
   },
@@ -401,8 +413,15 @@ const app = Vue.createApp({
       this.updateNote(id, { examSoon: !note.examSoon });
     },
 
-    // puts the note into the form
-    editNote(id) {
+    // the subject list changes the address, so back and forward work for it too
+    openSubject(subjectId) {
+      navigate(subjectId === "" ? "/" : `/subject/${subjectId}`);
+    },
+
+    // opens the main page and puts the note into the form
+    async editNote(id) {
+      navigate("/");
+      await this.$nextTick();
       startEditing(this.notes.find((note) => note.id === id));
     },
 
@@ -414,6 +433,9 @@ const app = Vue.createApp({
       const isDeleted = await this.changeStore(() => deleteItem(id));
       if (isDeleted && editingId === id) {
         stopEditing();
+      }
+      if (isDeleted && this.page === "note") {
+        navigate("/");
       }
     },
 
@@ -468,9 +490,125 @@ const app = Vue.createApp({
   async mounted() {
     await this.loadSavedNotes();
     printSummary();
-    this.loadNotes();
+
+    window.addEventListener("hashchange", render);
+    render();
+
+    // the opened note may be one of the notes that were just loaded
+    await this.loadNotes();
+    render();
   },
 }).mount("#app");
+
+// table of routes, :id and :subject are parameters from the address
+const routes = [
+  { path: "/", view: showHome },
+  { path: "/notes/:id", view: showNote },
+  { path: "/subject/:subject", view: showSubject },
+];
+
+// compares the address with every route part by part, returns null if nothing fits
+function matchRoute(path) {
+  const pathParts = path.split("/").filter(Boolean);
+
+  for (const route of routes) {
+    const routeParts = route.path.split("/").filter(Boolean);
+    if (routeParts.length !== pathParts.length) {
+      continue;
+    }
+
+    const params = {};
+    const isMatch = routeParts.every((part, i) => {
+      if (part.startsWith(":")) {
+        params[part.slice(1)] = pathParts[i];
+        return true;
+      }
+      return part === pathParts[i];
+    });
+
+    if (isMatch) {
+      return { view: route.view, params };
+    }
+  }
+
+  return null;
+}
+
+// view functions only choose the page, vue clears the container and draws it
+function showHome() {
+  app.subjectId = "";
+  app.page = "home";
+}
+
+function showNote(params) {
+  // id from the address is a string, so ids are compared as strings
+  const note = app.notes.find((note) => String(note.id) === params.id);
+
+  if (!note) {
+    showNotFound();
+    return;
+  }
+
+  app.noteId = note.id;
+  app.page = "note";
+}
+
+function showSubject(params) {
+  const section = app.sections.find((section) => section.id === params.subject);
+
+  if (!section) {
+    showNotFound();
+    return;
+  }
+
+  app.subjectId = section.id;
+  app.page = "subject";
+}
+
+function showNotFound() {
+  app.page = "not-found";
+}
+
+let currentPath = null;
+
+// shows the page for the current address
+function render() {
+  const path = location.hash.slice(1) || "/";
+  const match = matchRoute(path);
+
+  if (match) {
+    match.view(match.params);
+  } else {
+    showNotFound();
+  }
+
+  // marks the opened page in the menu
+  for (const link of document.querySelectorAll("nav a")) {
+    link.classList.toggle("active", link.getAttribute("href") === `#${path}`);
+  }
+
+  if (path !== currentPath) {
+    currentPath = path;
+    window.scrollTo(0, 0);
+  }
+}
+
+// changes the address without reloading and shows the page
+function navigate(path) {
+  location.hash = path;
+  render();
+}
+
+// one handler for all inner links, ctrl and click still opens a new tab
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[data-link]");
+  if (!link || event.ctrlKey || event.metaKey) {
+    return;
+  }
+
+  event.preventDefault();
+  navigate(link.getAttribute("href").slice(1));
+});
 
 const form = document.querySelector("#note-form");
 const subjectSelect = document.querySelector("#note-subject");
@@ -608,14 +746,8 @@ form.addEventListener("submit", async (event) => {
   submitButton.disabled = false;
 
   if (isSaved) {
-    app.selectedSubject = "";
     stopEditing();
   }
-});
-
-// shows all subjects again, otherwise the menu link may lead to a hidden section
-document.querySelector("nav").addEventListener("click", () => {
-  app.selectedSubject = "";
 });
 
 // checks the title length while typing, spaces at the ends do not count

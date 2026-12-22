@@ -18,18 +18,29 @@
     <header>
       <h1>Органайзер конспектів</h1>
       <nav>
-        <a class="subject-web" href="#web">Веб-розробка</a>
-        <a class="subject-databases" href="#databases">Бази даних</a>
-        <a class="subject-math" href="#math">Вища математика</a>
-        <a class="subject-physics" href="#physics">Фізика</a>
-        <a class="subject-english" href="#english">Англійська мова</a>
-        <a class="subject-loaded" href="#loaded">Завантажені</a>
+        <a class="all-notes" href="#/" data-link>Усі конспекти</a>
+        <a class="subject-web" href="#/subject/web" data-link>Веб-розробка</a>
+        <a class="subject-databases" href="#/subject/databases" data-link
+          >Бази даних</a
+        >
+        <a class="subject-math" href="#/subject/math" data-link
+          >Вища математика</a
+        >
+        <a class="subject-physics" href="#/subject/physics" data-link>Фізика</a>
+        <a class="subject-english" href="#/subject/english" data-link
+          >Англійська мова</a
+        >
+        <a class="subject-loaded" href="#/subject/loaded" data-link
+          >Завантажені</a
+        >
       </nav>
     </header>
 
     <div class="layout">
-      <main>
-        <section id="new-note">
+      <main id="app" v-cloak>
+        <p v-if="page === ''" role="status">Завантаження...</p>
+
+        <section id="new-note" v-show="page === 'home'">
           <h2 id="form-title">Новий конспект</h2>
           <form id="note-form">
             <div class="field">
@@ -74,19 +85,26 @@
           </form>
         </section>
 
-        <div id="app" v-cloak>
-          <p id="notes-count">Усього конспектів: {{ notes.length }}</p>
-          <p v-if="storageError" class="error-text" role="alert">
-            {{ storageError }}
+        <p v-if="storageError" class="error-text" role="alert">
+          {{ storageError }}
+        </p>
+
+        <div v-if="page === 'home' || page === 'subject'">
+          <p v-if="page === 'home'" id="notes-count">
+            Усього конспектів: {{ notes.length }}
           </p>
           <div class="field filter">
             <label for="subject-filter">Показати предмет</label>
-            <select id="subject-filter" v-model="selectedSubject">
+            <select
+              id="subject-filter"
+              :value="subjectId"
+              @change="openSubject($event.target.value)"
+            >
               <option value="">Усі предмети</option>
               <option
                 v-for="section in sections"
                 :key="section.id"
-                :value="section.name"
+                :value="section.id"
               >
                 {{ section.name }}
               </option>
@@ -154,18 +172,34 @@
             </section>
           </div>
         </div>
-      </main>
 
-      <aside>
-        <h2>Обраний конспект</h2>
-        <h3>Семантичні теги HTML5</h3>
-        <p>Предмет: Веб-розробка</p>
-        <p>
-          Семантичні теги показують роль кожної частини сторінки. У header
-          розміщують назву і навігацію, у main основний вміст, а у footer
-          інформацію про автора.
-        </p>
-      </aside>
+        <section
+          v-if="page === 'note' && currentNote"
+          :class="'subject-' + currentSection.id"
+        >
+          <h2>Обраний конспект</h2>
+          <note-summary
+            v-bind="currentNote"
+            :can-edit="currentSection.id !== 'loaded'"
+            @toggle-learned="toggleLearned"
+            @toggle-exam="toggleExam"
+            @edit-note="editNote"
+            @delete-note="deleteNote"
+          ></note-summary>
+          <p class="page-links">
+            <a :href="'#/subject/' + currentSection.id" data-link
+              >Усі з предмета «{{ currentSection.name }}»</a
+            >
+            <a href="#/" data-link>Усі конспекти</a>
+          </p>
+        </section>
+
+        <section v-if="page === 'not-found'">
+          <h2>Не знайдено</h2>
+          <p>Такої сторінки або конспекту немає.</p>
+          <a href="#/" data-link>На головну</a>
+        </section>
+      </main>
     </div>
 
     <footer>

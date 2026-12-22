@@ -36,6 +36,11 @@
   --accent: #4b5a6a;
 }
 
+/* menu link to all notes */
+.all-notes {
+  --accent: #5b6b7d;
+}
+
 body {
   margin: 0;
   font-family: "Google Sans", "Segoe UI", Arial, sans-serif;
@@ -86,16 +91,15 @@ nav a {
   border-radius: 4px;
 }
 
-nav a:hover {
+nav a:hover,
+nav a.active {
   color: #ffffff;
   background-color: var(--accent);
 }
 
 /* page layout */
 .layout {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 16px;
 }
@@ -246,6 +250,14 @@ h3 {
   font-size: 1.25rem;
 }
 
+h3 a {
+  color: inherit;
+}
+
+h3 a:hover {
+  color: var(--accent);
+}
+
 .card p {
   margin: 0;
 }
@@ -287,6 +299,14 @@ h3 {
   white-space: pre-line;
 }
 
+/* long text is cut in the list, the note page shows all of it */
+.cards .note-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 .card button {
   height: auto;
   padding: 6px 12px;
@@ -326,18 +346,17 @@ h3 {
   color: #a12626;
 }
 
-/* selected note */
-aside {
-  align-self: start;
-  padding: 24px;
-  line-height: 1.6;
-  background-color: #ffffff;
-  border: 1px solid #c9d0d8;
-  border-radius: 6px;
+/* links on the note page */
+.page-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 16px 0 0;
 }
 
-aside p {
-  max-width: 65ch;
+section > a,
+.page-links a {
+  color: var(--accent, #2b3644);
 }
 
 /* footer */
@@ -378,9 +397,6 @@ footer {
   }
 
   .layout {
-    grid-template-columns: 1fr 300px;
-    gap: 24px;
-    max-width: 1280px;
     padding: 32px;
   }
 

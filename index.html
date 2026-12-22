@@ -30,7 +30,7 @@
     <div class="layout">
       <main>
         <section id="new-note">
-          <h2>Новий конспект</h2>
+          <h2 id="form-title">Новий конспект</h2>
           <form id="note-form">
             <div class="field">
               <label for="note-subject">Предмет</label>
@@ -44,11 +44,11 @@
               </select>
             </div>
             <div class="field">
-              <label for="note-topic">Тема</label>
+              <label for="note-title">Тема</label>
               <input
                 type="text"
-                id="note-topic"
-                name="topic"
+                id="note-title"
+                name="title"
                 pattern=".{3,}"
                 required
               />
@@ -63,15 +63,38 @@
                 required
               />
             </div>
-            <button type="submit">Додати</button>
+            <div class="field text-field">
+              <label for="note-text">Текст (необов'язково)</label>
+              <textarea id="note-text" name="text" rows="3"></textarea>
+            </div>
+            <div class="form-buttons">
+              <button type="submit" id="submit-button">Додати</button>
+              <button type="button" id="cancel-button" hidden>Скасувати</button>
+            </div>
           </form>
         </section>
 
         <div id="app" v-cloak>
           <p id="notes-count">Усього конспектів: {{ notes.length }}</p>
+          <p v-if="storageError" class="error-text" role="alert">
+            {{ storageError }}
+          </p>
+          <div class="field filter">
+            <label for="subject-filter">Показати предмет</label>
+            <select id="subject-filter" v-model="selectedSubject">
+              <option value="">Усі предмети</option>
+              <option
+                v-for="section in sections"
+                :key="section.id"
+                :value="section.name"
+              >
+                {{ section.name }}
+              </option>
+            </select>
+          </div>
           <div id="notes-list">
             <section
-              v-for="section in sections"
+              v-for="section in visibleSections"
               :key="section.id"
               :id="section.id"
               :class="'subject-' + section.id"
@@ -89,7 +112,7 @@
                 <p v-if="isLoading" id="loading-text" role="status">
                   Завантаження...
                 </p>
-                <p v-if="errorText" id="error-text" role="alert">
+                <p v-if="errorText" class="error-text" role="alert">
                   {{ errorText }}
                 </p>
               </template>
@@ -99,13 +122,17 @@
                   :key="note.id"
                   :id="note.id"
                   :subject="note.subject"
-                  :topic="note.topic"
-                  :pages="note.pages"
+                  :title="note.title"
                   :text="note.text"
+                  :date="note.date"
+                  :pages="note.pages"
                   :exam-soon="note.examSoon"
                   :learned="note.learned"
+                  :can-edit="section.id !== 'loaded'"
                   @toggle-learned="toggleLearned"
                   @toggle-exam="toggleExam"
+                  @edit-note="editNote"
+                  @delete-note="deleteNote"
                 ></note-summary>
               </div>
             </section>

@@ -2,25 +2,288 @@
 
 const API_URL = "https://jsonplaceholder.typicode.com/posts?userId=2";
 
+const DB_NAME = "NotesDB";
+const DB_VERSION = 1;
+const STORE_NAME = "notes";
+
 console.log("script.js підключено");
+
+// notes for the first visit, later all notes are read from indexeddb
+const startNotes = [
+  {
+    id: 1,
+    subject: "Веб-розробка",
+    title: "Семантичні теги HTML5",
+    text: "Для чого потрібні header, main, section і article.",
+    date: "07.09.2026",
+    pages: 6,
+    examSoon: false,
+    learned: false,
+  },
+  {
+    id: 2,
+    subject: "Веб-розробка",
+    title: "Основи CSS",
+    text: "Селектори, каскад і блокова модель.",
+    date: "21.09.2026",
+    pages: 9,
+    examSoon: false,
+    learned: false,
+  },
+  {
+    id: 3,
+    subject: "Веб-розробка",
+    title: "Адаптивна верстка",
+    text: "Flexbox, Grid і медіа-запити.",
+    date: "05.10.2026",
+    pages: 8,
+    examSoon: false,
+    learned: false,
+  },
+  {
+    id: 4,
+    subject: "Бази даних",
+    title: "Запити SELECT",
+    text: "Вибірка даних, умови WHERE і сортування.",
+    date: "10.09.2026",
+    pages: 12,
+    examSoon: true,
+    learned: false,
+  },
+  {
+    id: 5,
+    subject: "Бази даних",
+    title: "Нормалізація таблиць",
+    text: "Перша, друга і третя нормальні форми.",
+    date: "01.10.2026",
+    pages: 10,
+    examSoon: true,
+    learned: false,
+  },
+  {
+    id: 6,
+    subject: "Бази даних",
+    title: "Зв'язки між таблицями",
+    text: "Первинний і зовнішній ключі.",
+    date: "22.10.2026",
+    pages: 7,
+    examSoon: true,
+    learned: false,
+  },
+  {
+    id: 7,
+    subject: "Вища математика",
+    title: "Похідна функції",
+    text: "Означення похідної та правила диференціювання.",
+    date: "14.10.2026",
+    pages: 14,
+    examSoon: true,
+    learned: false,
+  },
+  {
+    id: 8,
+    subject: "Вища математика",
+    title: "Визначений інтеграл",
+    text: "Формула Ньютона-Лейбніца і приклади.",
+    date: "18.11.2026",
+    pages: 16,
+    examSoon: true,
+    learned: false,
+  },
+  {
+    id: 9,
+    subject: "Вища математика",
+    title: "Границя функції",
+    text: "Означення границі та основні властивості.",
+    date: "16.09.2026",
+    pages: 11,
+    examSoon: true,
+    learned: false,
+  },
+  {
+    id: 10,
+    subject: "Фізика",
+    title: "Закони Ньютона",
+    text: "Три закони руху і приклади задач.",
+    date: "11.09.2026",
+    pages: 10,
+    examSoon: false,
+    learned: false,
+  },
+  {
+    id: 11,
+    subject: "Фізика",
+    title: "Електричний струм",
+    text: "Сила струму, напруга та закон Ома.",
+    date: "09.10.2026",
+    pages: 13,
+    examSoon: false,
+    learned: false,
+  },
+  {
+    id: 12,
+    subject: "Фізика",
+    title: "Механічні хвилі",
+    text: "Довжина, частота і швидкість хвилі.",
+    date: "13.11.2026",
+    pages: 8,
+    examSoon: false,
+    learned: false,
+  },
+  {
+    id: 13,
+    subject: "Англійська мова",
+    title: "Present Perfect",
+    text: "Утворення часу і типові помилки.",
+    date: "15.09.2026",
+    pages: 4,
+    examSoon: false,
+    learned: false,
+  },
+  {
+    id: 14,
+    subject: "Англійська мова",
+    title: "Умовні речення",
+    text: "Чотири типи conditionals з прикладами.",
+    date: "20.10.2026",
+    pages: 5,
+    examSoon: false,
+    learned: false,
+  },
+  {
+    id: 15,
+    subject: "Англійська мова",
+    title: "IT-лексика",
+    text: "Слова для читання документації.",
+    date: "24.11.2026",
+    pages: 3,
+    examSoon: false,
+    learned: false,
+  },
+];
+
+// saves a copy of all notes as a string, localstorage keeps only strings
+function saveToLocalStorage(items) {
+  localStorage.setItem("notes", JSON.stringify(items));
+}
+
+// reads the copy, returns an empty list if it is missing or broken
+function loadFromLocalStorage() {
+  try {
+    const raw = localStorage.getItem("notes");
+    return raw ? JSON.parse(raw) : [];
+  } catch (error) {
+    console.error("Пошкоджені дані в localStorage:", error);
+    return [];
+  }
+}
+
+// opens the database, the store is created only on the first run
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+    request.onupgradeneeded = (event) => {
+      const db = event.target.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: "id" });
+      }
+    };
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+// adds a note to the store
+async function addItem(item) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).put(item);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// put replaces the note with the same id, so adding and updating work the same
+async function updateItem(item) {
+  await addItem(item);
+}
+
+// reads all notes from the store
+async function getAllItems() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readonly");
+    const request = tx.objectStore(STORE_NAME).getAll();
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+// deletes one note by id
+async function deleteItem(id) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// moves notes from localstorage to indexeddb, works only once
+async function migrateNotes() {
+  if (localStorage.getItem("migrated") === "true") {
+    return;
+  }
+
+  const items = await getAllItems();
+  if (items.length === 0) {
+    const savedNotes = loadFromLocalStorage();
+    const firstNotes = savedNotes.length > 0 ? savedNotes : startNotes;
+
+    for (const note of firstNotes) {
+      await addItem(note);
+    }
+  }
+
+  localStorage.setItem("migrated", "true");
+}
 
 // card of one note, gets data from props and tells the parent about clicks
 const NoteSummary = {
-  props: ["id", "subject", "topic", "pages", "text", "examSoon", "learned"],
-  emits: ["toggleLearned", "toggleExam"],
+  props: [
+    "id",
+    "subject",
+    "title",
+    "text",
+    "date",
+    "pages",
+    "examSoon",
+    "learned",
+    "canEdit",
+  ],
+  emits: ["toggleLearned", "toggleExam", "editNote", "deleteNote"],
   template: `
     <article class="card" :class="{ 'exam-soon': examSoon, learned: learned }" :data-subject="subject">
-      <h3>{{ topic }}</h3>
+      <h3>{{ title }}</h3>
       <p>{{ subject }}</p>
+      <p v-if="text" class="note-text">{{ text }}</p>
       <p v-if="pages > 0">Сторінок: {{ pages }}</p>
-      <p v-if="text">{{ text }}</p>
+      <p>Дата: {{ date }}</p>
       <label>
         <input type="checkbox" :checked="examSoon" @change="$emit('toggleExam', id)" />
         Скоро іспит
       </label>
-      <button type="button" @click="$emit('toggleLearned', id)">
-        {{ learned ? "✓ Вивчено" : "Позначити вивченим" }}
-      </button>
+      <div class="card-buttons">
+        <button type="button" class="learned-button" @click="$emit('toggleLearned', id)">
+          {{ learned ? "✓ Вивчено" : "Позначити вивченим" }}
+        </button>
+        <button v-if="canEdit" type="button" @click="$emit('editNote', id)">Редагувати</button>
+        <button v-if="canEdit" type="button" @click="$emit('deleteNote', id)">Видалити</button>
+      </div>
     </article>
   `,
 };
@@ -33,6 +296,8 @@ const app = Vue.createApp({
     return {
       isLoading: false,
       errorText: "",
+      storageError: "",
+      selectedSubject: "",
       sections: [
         { id: "web", name: "Веб-розробка" },
         { id: "databases", name: "Бази даних" },
@@ -41,146 +306,101 @@ const app = Vue.createApp({
         { id: "english", name: "Англійська мова" },
         { id: "loaded", name: "Завантажені конспекти" },
       ],
-      notes: [
-        {
-          id: 1,
-          topic: "Семантичні теги HTML5",
-          subject: "Веб-розробка",
-          pages: 6,
-          examSoon: false,
-          learned: false,
-        },
-        {
-          id: 2,
-          topic: "Основи CSS",
-          subject: "Веб-розробка",
-          pages: 9,
-          examSoon: false,
-          learned: false,
-        },
-        {
-          id: 3,
-          topic: "Адаптивна верстка",
-          subject: "Веб-розробка",
-          pages: 8,
-          examSoon: false,
-          learned: false,
-        },
-        {
-          id: 4,
-          topic: "Запити SELECT",
-          subject: "Бази даних",
-          pages: 12,
-          examSoon: true,
-          learned: false,
-        },
-        {
-          id: 5,
-          topic: "Нормалізація таблиць",
-          subject: "Бази даних",
-          pages: 10,
-          examSoon: true,
-          learned: false,
-        },
-        {
-          id: 6,
-          topic: "Зв'язки між таблицями",
-          subject: "Бази даних",
-          pages: 7,
-          examSoon: true,
-          learned: false,
-        },
-        {
-          id: 7,
-          topic: "Похідна функції",
-          subject: "Вища математика",
-          pages: 14,
-          examSoon: true,
-          learned: false,
-        },
-        {
-          id: 8,
-          topic: "Визначений інтеграл",
-          subject: "Вища математика",
-          pages: 16,
-          examSoon: true,
-          learned: false,
-        },
-        {
-          id: 9,
-          topic: "Границя функції",
-          subject: "Вища математика",
-          pages: 11,
-          examSoon: true,
-          learned: false,
-        },
-        {
-          id: 10,
-          topic: "Закони Ньютона",
-          subject: "Фізика",
-          pages: 10,
-          examSoon: false,
-          learned: false,
-        },
-        {
-          id: 11,
-          topic: "Електричний струм",
-          subject: "Фізика",
-          pages: 13,
-          examSoon: false,
-          learned: false,
-        },
-        {
-          id: 12,
-          topic: "Механічні хвилі",
-          subject: "Фізика",
-          pages: 8,
-          examSoon: false,
-          learned: false,
-        },
-        {
-          id: 13,
-          topic: "Present Perfect",
-          subject: "Англійська мова",
-          pages: 4,
-          examSoon: false,
-          learned: false,
-        },
-        {
-          id: 14,
-          topic: "Умовні речення",
-          subject: "Англійська мова",
-          pages: 5,
-          examSoon: false,
-          learned: false,
-        },
-        {
-          id: 15,
-          topic: "IT-лексика",
-          subject: "Англійська мова",
-          pages: 3,
-          examSoon: false,
-          learned: false,
-        },
-      ],
+      notes: [],
     };
   },
 
+  computed: {
+    // sections for the chosen subject, or all of them
+    visibleSections() {
+      if (this.selectedSubject === "") {
+        return this.sections;
+      }
+      return this.sections.filter(
+        (section) => section.name === this.selectedSubject,
+      );
+    },
+  },
+
   methods: {
+    // filters the array that came from getAllItems
     notesBySubject(subject) {
       return this.notes.filter((note) => note.subject === subject);
     },
 
-    // turns the learned mark on and off, vue updates the page itself
+    // reads notes from indexeddb and shows them, also updates the copy
+    async showNotes() {
+      this.notes = await getAllItems();
+      saveToLocalStorage(this.notes);
+      this.storageError = "";
+    },
+
+    // first load of the page
+    async loadSavedNotes() {
+      try {
+        await migrateNotes();
+        await this.showNotes();
+      } catch (error) {
+        const savedNotes = loadFromLocalStorage();
+        this.notes = savedNotes.length > 0 ? savedNotes : startNotes;
+        this.showStorageError(error);
+      }
+    },
+
+    showStorageError(error) {
+      this.storageError =
+        "Сховище браузера недоступне, зміни не збережуться. Спробуйте відкрити сайт у звичайному вікні";
+      console.error(error);
+    },
+
+    // runs one change in the store and then shows the new list
+    async changeStore(change) {
+      try {
+        await change();
+        await this.showNotes();
+        return true;
+      } catch (error) {
+        this.showStorageError(error);
+        return false;
+      }
+    },
+
+    addNote(note) {
+      return this.changeStore(() => addItem(note));
+    },
+
+    // makes a copy of the note with new values and saves it with the same id
+    updateNote(id, changes) {
+      const note = this.notes.find((note) => note.id === id);
+      return this.changeStore(() => updateItem({ ...note, ...changes }));
+    },
+
+    // turns the learned mark on and off
     toggleLearned(id) {
       const note = this.notes.find((note) => note.id === id);
-      note.learned = !note.learned;
+      this.updateNote(id, { learned: !note.learned });
     },
 
     // turns the exam mark on and off
     toggleExam(id) {
       const note = this.notes.find((note) => note.id === id);
-      note.examSoon = !note.examSoon;
+      this.updateNote(id, { examSoon: !note.examSoon });
+    },
+
+    // puts the note into the form
+    editNote(id) {
+      startEditing(this.notes.find((note) => note.id === id));
+    },
+
+    async deleteNote(id) {
+      if (!confirm("Видалити цей конспект?")) {
+        return;
+      }
+
+      const isDeleted = await this.changeStore(() => deleteItem(id));
+      if (isDeleted && editingId === id) {
+        stopEditing();
+      }
     },
 
     // loads notes from the jsonplaceholder api, https://jsonplaceholder.typicode.com
@@ -198,22 +418,29 @@ const app = Vue.createApp({
         const data = await response.json();
         console.log(data);
 
-        // makes the same objects as in the notes array, the api has no pages
+        // makes the same objects as in startNotes, the api has no pages
         const loadedNotes = data.map((post) => ({
           id: `api-${post.id}`,
-          topic: post.title,
           subject: "Завантажені конспекти",
+          title: post.title,
+          text: post.body,
+          date: new Date().toLocaleDateString("uk-UA"),
           pages: 0,
           examSoon: false,
           learned: false,
-          text: post.body,
         }));
 
-        // old loaded notes are replaced so they do not repeat
-        const ownNotes = this.notes.filter(
-          (note) => note.subject !== "Завантажені конспекти",
+        // notes that are already saved are skipped, so their marks stay
+        const savedIds = this.notes.map((note) => note.id);
+        const newNotes = loadedNotes.filter(
+          (note) => !savedIds.includes(note.id),
         );
-        this.notes = [...ownNotes, ...loadedNotes];
+
+        await this.changeStore(async () => {
+          for (const note of newNotes) {
+            await addItem(note);
+          }
+        });
       } catch (error) {
         this.errorText = "Конспекти тимчасово недоступні";
         console.error(error);
@@ -224,15 +451,24 @@ const app = Vue.createApp({
   },
 
   // runs once when the app appears on the page
-  mounted() {
+  async mounted() {
+    await this.loadSavedNotes();
+    printSummary();
     this.loadNotes();
   },
 }).mount("#app");
 
 const form = document.querySelector("#note-form");
 const subjectSelect = document.querySelector("#note-subject");
-const topicInput = document.querySelector("#note-topic");
+const titleInput = document.querySelector("#note-title");
 const pagesInput = document.querySelector("#note-pages");
+const textInput = document.querySelector("#note-text");
+const formTitle = document.querySelector("#form-title");
+const submitButton = document.querySelector("#submit-button");
+const cancelButton = document.querySelector("#cancel-button");
+
+// id of the note that is being edited, null when a new note is added
+let editingId = null;
 
 const subjects = [
   "Веб-розробка",
@@ -299,32 +535,82 @@ function printSummary() {
   }
 }
 
-printSummary();
+// fills the form with the note that will be edited
+function startEditing(note) {
+  editingId = note.id;
+  subjectSelect.value = note.subject;
+  titleInput.value = note.title;
+  pagesInput.value = note.pages;
+  textInput.value = note.text;
+  titleInput.setCustomValidity("");
 
-// adds a new note from the form without reloading the page
-form.addEventListener("submit", (event) => {
+  formTitle.textContent = "Редагування конспекту";
+  submitButton.textContent = "Зберегти";
+  cancelButton.hidden = false;
+  form.scrollIntoView({ block: "center" });
+  titleInput.focus({ preventScroll: true });
+}
+
+// clears the form and returns it to adding
+function stopEditing() {
+  editingId = null;
+  form.reset();
+  titleInput.setCustomValidity("");
+
+  formTitle.textContent = "Новий конспект";
+  submitButton.textContent = "Додати";
+  cancelButton.hidden = true;
+}
+
+cancelButton.addEventListener("click", stopEditing);
+
+// adds a new note or saves the edited one without reloading the page
+form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  const newNote = {
-    id: Date.now(),
-    topic: topicInput.value.trim(),
+  const formData = {
     subject: subjectSelect.value,
+    title: titleInput.value.trim(),
+    text: textInput.value.trim(),
     pages: Number(pagesInput.value),
-    examSoon: false,
-    learned: false,
   };
+  let isSaved;
 
-  app.notes.push(newNote);
-  form.reset();
+  // two quick clicks must not add the note twice
+  submitButton.disabled = true;
+
+  if (editingId === null) {
+    isSaved = await app.addNote({
+      id: Date.now(),
+      ...formData,
+      date: new Date().toLocaleDateString("uk-UA"),
+      examSoon: false,
+      learned: false,
+    });
+  } else {
+    isSaved = await app.updateNote(editingId, formData);
+  }
+
+  submitButton.disabled = false;
+
+  if (isSaved) {
+    app.selectedSubject = "";
+    stopEditing();
+  }
 });
 
-// checks the topic length while typing, spaces at the ends do not count
-topicInput.addEventListener("input", () => {
-  const topic = topicInput.value;
+// shows all subjects again, otherwise the menu link may lead to a hidden section
+document.querySelector("nav").addEventListener("click", () => {
+  app.selectedSubject = "";
+});
 
-  if (topic !== "" && topic.trim().length < 3) {
-    topicInput.setCustomValidity("Тема має містити щонайменше 3 символи");
+// checks the title length while typing, spaces at the ends do not count
+titleInput.addEventListener("input", () => {
+  const title = titleInput.value;
+
+  if (title !== "" && title.trim().length < 3) {
+    titleInput.setCustomValidity("Тема має містити щонайменше 3 символи");
   } else {
-    topicInput.setCustomValidity("");
+    titleInput.setCustomValidity("");
   }
 });

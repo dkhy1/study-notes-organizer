@@ -179,7 +179,14 @@
         >
           <h2>Обраний конспект</h2>
           <note-summary
-            v-bind="currentNote"
+            :id="currentNote.id"
+            :subject="currentNote.subject"
+            :title="currentNote.title"
+            :text="currentNote.text"
+            :date="currentNote.date"
+            :pages="currentNote.pages"
+            :exam-soon="currentNote.examSoon"
+            :learned="currentNote.learned"
             :can-edit="currentSection.id !== 'loaded'"
             @toggle-learned="toggleLearned"
             @toggle-exam="toggleExam"

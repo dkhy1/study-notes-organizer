@@ -15,16 +15,37 @@
 ```
 study-notes-organizer/
 ├── index.html
+├── script.js
 ├── css/
 │   └── style.css
+├── server/
+│   ├── server.js
+│   ├── notes.json
+│   ├── package.json
+│   └── package-lock.json
 ├── js/
 │   └── app.js
 ├── assets/
 │   └── img/
 ├── .gitignore
+├── DESIGN.md
 └── README.md
 ```
 
 ## Запуск
 
-Відкрити `index.html` через Live Server у VS Code або подвійним кліком.
+Потрібен Node.js. У терміналі з теки проєкту:
+
+```
+cd server
+npm install
+npm start
+```
+
+Після цього відкрити http://localhost:3000. Команда `npm install` потрібна лише перший раз.
+
+## API
+
+- `GET /api/notes` повертає всі конспекти сервера;
+- `GET /api/notes?subject=Фізика` повертає конспекти одного предмета;
+- для невідомої адреси сервер повертає код 404.

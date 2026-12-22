@@ -1,6 +1,8 @@
 // vue was chosen because it needs one script and its templates look like normal html
 
-const API_URL = "https://jsonplaceholder.typicode.com/posts?userId=2";
+// our own server, see server/server.js
+const API_URL = "/api/notes";
+const LOADED_SECTION = "Завантажені конспекти";
 
 const DB_NAME = "NotesDB";
 const DB_VERSION = 1;
@@ -307,7 +309,7 @@ const app = Vue.createApp({
         { id: "math", name: "Вища математика" },
         { id: "physics", name: "Фізика" },
         { id: "english", name: "Англійська мова" },
-        { id: "loaded", name: "Завантажені конспекти" },
+        { id: "loaded", name: LOADED_SECTION },
       ],
       notes: [],
     };
@@ -329,7 +331,7 @@ const app = Vue.createApp({
 
     currentSection() {
       return this.sections.find(
-        (section) => section.name === this.currentNote.subject,
+        (section) => section.name === this.sectionName(this.currentNote),
       );
     },
   },
@@ -337,7 +339,12 @@ const app = Vue.createApp({
   methods: {
     // filters the array that came from getAllItems
     notesBySubject(subject) {
-      return this.notes.filter((note) => note.subject === subject);
+      return this.notes.filter((note) => this.sectionName(note) === subject);
+    },
+
+    // notes from the server keep their subject but are shown in their own section
+    sectionName(note) {
+      return note.fromServer ? LOADED_SECTION : note.subject;
     },
 
     // counts learned notes of the subject, the width of the bar depends on it
@@ -439,7 +446,7 @@ const app = Vue.createApp({
       }
     },
 
-    // loads notes from the jsonplaceholder api, https://jsonplaceholder.typicode.com
+    // loads notes from the local server
     async loadNotes() {
       this.isLoading = true;
       this.errorText = "";
@@ -454,26 +461,32 @@ const app = Vue.createApp({
         const data = await response.json();
         console.log(data);
 
-        // makes the same objects as in startNotes, the api has no pages
-        const loadedNotes = data.map((post) => ({
-          id: `api-${post.id}`,
-          subject: "Завантажені конспекти",
-          title: post.title,
-          text: post.body,
-          date: new Date().toLocaleDateString("uk-UA"),
-          pages: 0,
-          examSoon: false,
-          learned: false,
-        }));
+        // server ids get a prefix so they do not match ids of own notes
+        const loadedNotes = data.map((serverNote) => {
+          const id = `server-${serverNote.id}`;
+          const savedNote = this.notes.find((note) => note.id === id);
 
-        // notes that are already saved are skipped, so their marks stay
-        const savedIds = this.notes.map((note) => note.id);
-        const newNotes = loadedNotes.filter(
-          (note) => !savedIds.includes(note.id),
+          // marks are kept only in the browser, the server does not know them
+          return {
+            ...serverNote,
+            id: id,
+            examSoon: savedNote ? savedNote.examSoon : false,
+            learned: savedNote ? savedNote.learned : false,
+            fromServer: true,
+          };
+        });
+
+        // notes that the server does not have any more
+        const loadedIds = loadedNotes.map((note) => note.id);
+        const oldNotes = this.notesBySubject(LOADED_SECTION).filter(
+          (note) => !loadedIds.includes(note.id),
         );
 
         await this.changeStore(async () => {
-          for (const note of newNotes) {
+          for (const note of oldNotes) {
+            await deleteItem(note.id);
+          }
+          for (const note of loadedNotes) {
             await addItem(note);
           }
         });
@@ -632,11 +645,11 @@ const subjects = [
 
 const daysLeft = 7;
 
-// counts notes of one subject
+// counts own notes of one subject, notes from the server are skipped
 function countNotes(subject) {
   let count = 0;
   for (let i = 0; i < app.notes.length; i++) {
-    if (app.notes[i].subject === subject) {
+    if (app.notes[i].subject === subject && !app.notes[i].fromServer) {
       count++;
     }
   }
@@ -647,7 +660,7 @@ function countNotes(subject) {
 function countPages(subject) {
   let sum = 0;
   for (const note of app.notes) {
-    if (note.subject === subject) {
+    if (note.subject === subject && !note.fromServer) {
       sum += note.pages;
     }
   }
@@ -657,7 +670,7 @@ function countPages(subject) {
 // checks if the subject has an exam soon
 function hasExamSoon(subject) {
   for (const note of app.notes) {
-    if (note.subject === subject && note.examSoon === true) {
+    if (note.subject === subject && !note.fromServer && note.examSoon) {
       return true;
     }
   }

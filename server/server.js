@@ -17,8 +17,15 @@ app.get("/api/notes", (req, res) => {
   res.json(notes.filter((note) => note.subject === subject));
 });
 
-// gives html, css and js of the site, so the site and the api have one address
-app.use(express.static(path.join(__dirname, "..")));
+// gives only files of the site, server code and other project files stay closed
+const siteDir = path.join(__dirname, "..");
+app.use("/css", express.static(path.join(siteDir, "css")));
+app.get(["/", "/index.html"], (req, res) => {
+  res.sendFile(path.join(siteDir, "index.html"));
+});
+app.get("/script.js", (req, res) => {
+  res.sendFile(path.join(siteDir, "script.js"));
+});
 
 // runs when nothing above has answered
 app.use((req, res) => {

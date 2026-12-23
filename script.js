@@ -165,15 +165,21 @@ const startNotes = [
 ];
 
 // saves a copy of all notes as a string, localstorage keeps only strings
+// the main store is indexeddb, so a full localstorage must not stop saving
 function saveToLocalStorage(items) {
-  localStorage.setItem("notes", JSON.stringify(items));
+  try {
+    localStorage.setItem("notes", JSON.stringify(items));
+  } catch (error) {
+    console.error("Копію в localStorage не збережено:", error);
+  }
 }
 
-// reads the copy, returns an empty list if it is missing or broken
+// reads the copy, returns an empty list if it is missing, broken or not a list
 function loadFromLocalStorage() {
   try {
     const raw = localStorage.getItem("notes");
-    return raw ? JSON.parse(raw) : [];
+    const items = raw ? JSON.parse(raw) : [];
+    return Array.isArray(items) ? items : [];
   } catch (error) {
     console.error("Пошкоджені дані в localStorage:", error);
     return [];
@@ -205,6 +211,10 @@ async function addItem(item) {
     tx.objectStore(STORE_NAME).put(item);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
+    // a full disk stops the transaction with abort, not with error
+    tx.onabort = () => reject(tx.error);
+    // closes the connection after the transaction ends
+    db.close();
   });
 }
 
@@ -221,6 +231,7 @@ async function getAllItems() {
     const request = tx.objectStore(STORE_NAME).getAll();
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
+    db.close();
   });
 }
 
@@ -232,6 +243,10 @@ async function deleteItem(id) {
     tx.objectStore(STORE_NAME).delete(id);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
+    // a full disk stops the transaction with abort, not with error
+    tx.onabort = () => reject(tx.error);
+    // closes the connection after the transaction ends
+    db.close();
   });
 }
 
@@ -289,6 +304,9 @@ const NoteSummary = {
     </article>
   `,
 };
+
+// last change of the store, the next one waits for it
+let lastChange = Promise.resolve();
 
 // renderNotes from practical 7 was removed, the NoteSummary component draws the cards now
 const app = Vue.createApp({
@@ -386,16 +404,19 @@ const app = Vue.createApp({
       console.error(error);
     },
 
-    // runs one change in the store and then shows the new list
-    async changeStore(change) {
-      try {
-        await change();
-        await this.showNotes();
-        return true;
-      } catch (error) {
-        this.showStorageError(error);
-        return false;
-      }
+    // runs changes one by one, so two quick clicks do not overwrite each other
+    changeStore(change) {
+      lastChange = lastChange.then(async () => {
+        try {
+          await change();
+          await this.showNotes();
+          return true;
+        } catch (error) {
+          this.showStorageError(error);
+          return false;
+        }
+      });
+      return lastChange;
     },
 
     addNote(note) {
@@ -404,20 +425,28 @@ const app = Vue.createApp({
 
     // makes a copy of the note with new values and saves it with the same id
     updateNote(id, changes) {
-      const note = this.notes.find((note) => note.id === id);
-      return this.changeStore(() => updateItem({ ...note, ...changes }));
+      return this.changeStore(() => {
+        const note = this.notes.find((note) => note.id === id);
+        return updateItem({ ...note, ...changes });
+      });
+    },
+
+    // changes true to false and back, reads the note when its turn comes
+    toggleMark(id, mark) {
+      return this.changeStore(() => {
+        const note = this.notes.find((note) => note.id === id);
+        return updateItem({ ...note, [mark]: !note[mark] });
+      });
     },
 
     // turns the learned mark on and off
     toggleLearned(id) {
-      const note = this.notes.find((note) => note.id === id);
-      this.updateNote(id, { learned: !note.learned });
+      this.toggleMark(id, "learned");
     },
 
     // turns the exam mark on and off
     toggleExam(id) {
-      const note = this.notes.find((note) => note.id === id);
-      this.updateNote(id, { examSoon: !note.examSoon });
+      this.toggleMark(id, "examSoon");
     },
 
     // the subject list changes the address, so back and forward work for it too
@@ -461,28 +490,32 @@ const app = Vue.createApp({
         const data = await response.json();
         console.log(data);
 
-        // server ids get a prefix so they do not match ids of own notes
-        const loadedNotes = data.map((serverNote) => {
-          const id = `server-${serverNote.id}`;
-          const savedNote = this.notes.find((note) => note.id === id);
-
-          // marks are kept only in the browser, the server does not know them
-          return {
-            ...serverNote,
-            id: id,
-            examSoon: savedNote ? savedNote.examSoon : false,
-            learned: savedNote ? savedNote.learned : false,
-            fromServer: true,
-          };
-        });
-
-        // notes that the server does not have any more
-        const loadedIds = loadedNotes.map((note) => note.id);
-        const oldNotes = this.notesBySubject(LOADED_SECTION).filter(
-          (note) => !loadedIds.includes(note.id),
-        );
+        if (!Array.isArray(data)) {
+          throw new Error("Сервер повернув не список");
+        }
 
         await this.changeStore(async () => {
+          // server ids get a prefix so they do not match ids of own notes
+          const loadedNotes = data.map((serverNote) => {
+            const id = `server-${serverNote.id}`;
+            const savedNote = this.notes.find((note) => note.id === id);
+
+            // marks are kept only in the browser, the server does not know them
+            return {
+              ...serverNote,
+              id: id,
+              examSoon: savedNote ? savedNote.examSoon : false,
+              learned: savedNote ? savedNote.learned : false,
+              fromServer: true,
+            };
+          });
+
+          // notes that the server does not have any more
+          const loadedIds = loadedNotes.map((note) => note.id);
+          const oldNotes = this.notesBySubject(LOADED_SECTION).filter(
+            (note) => !loadedIds.includes(note.id),
+          );
+
           for (const note of oldNotes) {
             await deleteItem(note.id);
           }
